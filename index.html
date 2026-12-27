@@ -92,6 +92,10 @@ body.open .rays{opacity:0}body.open.lit .rays{opacity:1}
 .bar{position:absolute;left:0;right:0;height:13vh;background:#000;z-index:3}.bar.t{top:0}.bar.b{bottom:0;display:grid;place-items:center;padding:0 18px;text-align:center;font-weight:700;font-size:clamp(20px,3.4vw,30px);line-height:1.25}
 #stack{position:absolute;z-index:4;left:50%;top:44vh;width:min(78vw,430px);translate:-50% -50%;opacity:0}
 #stack img{display:block;width:100%;height:auto;border-radius:5px;box-shadow:0 3px 0 #0b3a24}#stack img+img{margin-top:-40%}
+#movie{position:fixed;inset:0;z-index:41;background:#000;overflow:clip;touch-action:none}
+#reel{display:block;width:100%;height:100%;object-fit:contain}
+#pass{position:absolute;right:14px;top:14px;z-index:2;min-height:44px;background:#000000b3;border:2px solid #ffffff99;color:#fff;border-radius:12px;padding:6px 16px;font-size:16px}
+#roll{position:absolute;left:50%;top:46.5%;translate:-50% -50%;z-index:2;white-space:nowrap}
 #skip{position:absolute;right:14px;top:calc(13vh/2 - 22px);z-index:5;min-height:44px;background:none;border:2px solid #ffffff80;color:#fff;border-radius:12px;padding:6px 16px;font-size:16px}
 .back{float:right;width:clamp(92px,17vw,170px);aspect-ratio:260/600;margin:0 0 8px 18px}
 #word{font-size:clamp(20px,3vw,28px);font-weight:700;margin-top:14px;font-style:italic;max-width:22ch}
@@ -267,6 +271,7 @@ body.end{--room:#2447f9;color:var(--paper)}
 </section>
 
 </main>
+<div id="movie" role="dialog" aria-modal="true" aria-label="The Market Makers, a 30 second movie" hidden><video id="reel" playsinline preload="auto"></video><button class="btn" id="roll" hidden>Watch the movie</button><button id="pass">Skip</button></div>
 <div id="film" hidden><div class="cone"></div><div class="pool"></div><div id="her" class="her"></div><div id="stack" aria-hidden="true"><img src="buck.webp" alt=""><img src="buck.webp" alt=""><img src="buck.webp" alt=""><img src="buck.webp" alt=""></div><div class="bar t"></div><div class="bar b" id="cap" aria-live="polite"></div><button id="skip">Skip</button></div>
 <div id="flash" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -465,6 +470,17 @@ const HER=`<svg viewBox="0 0 260 600"><g class="all">
 <g class="arm"><path d="M95 178Q76 236 84 310" fill="none" stroke="#c8142f" stroke-width="29" stroke-linecap="round"/><g class="wad"><rect x="58" y="332" width="54" height="25" rx="4" fill="#cfe8c6" stroke="#1f6040" stroke-width="4"/><path d="M58 341h54M58 349h54" stroke="#1f6040" stroke-width="2"/><rect x="78" y="330" width="14" height="29" fill="#ffcf3f"/></g><circle cx="85" cy="328" r="14" fill="#14110f"/></g></g></svg>`;
 $("her").innerHTML=$("lady").innerHTML=HER;$("lady").querySelector(".wad").remove();
 let filmed=false,filming=false,hurry=null;
+/* ---------- The Market Makers: the movie that opens the show ---------- */
+let watched=false,rolling=false;try{watched=localStorage.getItem("tucker-movie")==="1"}catch{}
+const load=()=>{const v=$("reel");if(!v.src){v.poster="movie.jpg";v.src="movie.mp4"}};
+// Resolves when the movie ends, when he skips it, or when it can't play, so the game always opens.
+function movie(ask){return new Promise(res=>{const M=$("movie"),v=$("reel"),roll=$("roll"),pit=document.querySelector("main");let over=false,at=-1,stuck=0;load();
+ const stop=()=>{if(over)return;over=true;clearInterval(eye);removeEventListener("keydown",esc);v.pause();pit.inert=false;res();const fade=M.animate([{opacity:1},{opacity:0}],{duration:calm.matches?1:380,fill:"forwards"});wait(calm.matches?0:380).then(()=>{M.hidden=true;fade.cancel();v.onerror=null;v.removeAttribute("src");v.load()})};
+ const wantTap=()=>{if(over||v.ended)return;roll.textContent=v.currentTime>.2?"Keep watching":"Watch the movie";roll.hidden=false};
+ const play=()=>{audio();v.muted=quiet;roll.hidden=true;v.play()?.catch(e=>{if(!over)e.name==="NotSupportedError"?stop():wantTap()})};
+ const esc=e=>{if(e.key==="Escape")stop()},eye=setInterval(()=>{if(document.hidden||v.paused||v.ended)return;stuck=v.currentTime===at?stuck+1:0;at=v.currentTime;if(stuck>=10)stop()},1000);
+ v.onended=v.onerror=stop;v.onpause=wantTap;v.onplaying=()=>{roll.hidden=true};v.onclick=()=>{if(v.paused)play()};roll.onclick=play;$("pass").onclick=stop;addEventListener("keydown",esc);
+ watched=true;try{localStorage.setItem("tucker-movie","1")}catch{}M.hidden=false;pit.inert=true;if(ask||calm.matches){wantTap();roll.focus({preventScroll:true})}else{$("pass").focus({preventScroll:true});play()}})}
 async function film(){if(filming)return;filming=true;audio();const F=$("film"),h=$("her"),cap=$("cap"),slow=calm.matches;let gone=false;const beat=ms=>gone||slow&&ms>900?wait(slow&&!gone?700:0):Promise.race([wait(ms),new Promise(r=>hurry=r)]);$("skip").onclick=()=>{gone=true;hush.noir?.();hurry?.()};
  const A=(sel,f,o)=>F.querySelector(sel).animate(f,{fill:"forwards",easing:"ease-in-out",...o,duration:slow?1:o.duration}),walk=(from,to,ms)=>{h.classList.add("walk");const a=h.animate([{transform:from},{transform:to}],{duration:slow?1:ms,easing:"linear",fill:"forwards"}),t=setInterval(()=>sfx.heel(),420);return()=>{clearInterval(t);h.classList.remove("walk")}};
  F.hidden=false;cap.textContent="";h.style.transform="translateX(110vw)";A(".bar.t",[{transform:"translateY(-100%)"},{transform:"none"}],{duration:500});A(".bar.b",[{transform:"translateY(100%)"},{transform:"none"}],{duration:500});sfx.noir();await beat(700);
@@ -484,7 +500,7 @@ async function ring(){if(rung||!filmed)return;rung=true;audio();sfx.bell();buzz(
  $("lift").animate([{transform:"translateY(130vh)"},{transform:"translateY(-9%)",offset:.62},{transform:"translateY(3%)",offset:.8},{transform:"translateY(0)"}],{duration:slow?1:1250,easing:"cubic-bezier(.3,.7,.3,1)",fill:"forwards"});await wait(slow?0:800);cash(26,W*(W>700?.74:.5),H*.5,.9);buzz(60);await wait(slow?0:900);
  b.hidden=true;const p=$("panel");p.hidden=false;p.animate([{transform:"translateY(60px) scale(.9)",opacity:0},{transform:"translateY(-8px) scale(1.02)",offset:.65,opacity:1},{transform:"none"}],{duration:480,easing:"ease-out"});sfx.win(1);
  const t0=performance.now(),up=t=>{const k=Math.min(1,(t-t0)/900);$("gift").textContent=usd(200*k);if(k<1)requestAnimationFrame(up)};requestAnimationFrame(up);$("go").focus({preventScroll:true})}
-{const b=$("bell"),r=$("ropeEnd");b.addEventListener("pointerdown",e=>{if(!filmed)return;grab=e.clientY;r.classList.add("pull")});addEventListener("pointermove",e=>{if(grab!==null&&!rung)r.style.transform=`translateY(${Math.max(0,Math.min(58,e.clientY-grab))}px)`});addEventListener("pointerup",()=>{if(grab!==null){grab=null;ring()}});b.onclick=()=>filmed?ring():film()}
+{const b=$("bell"),r=$("ropeEnd");b.addEventListener("pointerdown",e=>{if(!filmed)return;grab=e.clientY;r.classList.add("pull")});addEventListener("pointermove",e=>{if(grab!==null&&!rung)r.style.transform=`translateY(${Math.max(0,Math.min(58,e.clientY-grab))}px)`});addEventListener("pointerup",()=>{if(grab!==null){grab=null;ring()}});b.onclick=()=>{if(filmed)return ring();if(rolling)return;rolling=true;movie().then(film)}}
 function show(name){S.screen=name;save();for(const s of document.querySelectorAll("main>section"))s.hidden=s.id!==name;document.body.className=name;scrollTo(0,0);if(name==="play")ask();else document.body.dataset.heat=0;if(name==="end")finale();$(name==="play"?"q":name==="end"?"rank":"go").focus?.({preventScroll:true})}
 function finale(){const s=score(),miss=Q.filter((_,i)=>!good(i));$("rank").textContent=s>=90?"Floor legend":s>=70?"Pit boss":s>=50?"Runner":"Paper hands";
  const won=S.cash>=400&&!S.bail;$("word").textContent=won?"\u201cI knew you could do it.\u201d":S.cash>=400?"\u201cYou got there. But I heard about the bailout.\u201d":"\u201cYou let me down.\u201d";$("line").textContent=(s===100?"A perfect score. ":"")+`You turned her $200 into ${usd(S.cash)}.`+(S.bail?` Professor Tucker only had to bail you out ${S.bail===1?"once":S.bail+" times"}.`:"");
@@ -505,7 +521,7 @@ addEventListener("resize",()=>{fit()});fit();hush();
 
 /* pick up where he left off */
 const okay=d=>d&&["open","play","end"].includes(d.screen)&&Array.isArray(d.ans)&&d.ans.length===10&&d.ans.every(Array.isArray)&&d.i>=0&&d.i<10&&d.bag&&d.arm&&d.pl&&Array.isArray(d.chart)&&Array.isArray(d.cut);
-const start=d=>{let s=d?.s;if(!okay(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch{}if(okay(s))S=s;seen=S.cash;if(S.screen!=="open"){show(S.screen);if(S.screen==="play"&&(S.lives<=0||S.cash<=0))broke()}};
+const start=d=>{let s=d?.s;if(!okay(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch{}if(okay(s))S=s;seen=S.cash;if(S.screen==="open")return load();show(S.screen);const on=()=>{if(S.screen==="play"&&(S.lives<=0||S.cash<=0))broke()};watched?on():movie(true).then(on)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:S}));hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>
